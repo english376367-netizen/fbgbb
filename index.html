@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Food and Drinks – Vocabulary Quiz</title>
+<style>
+:root{--blue:#2563eb;--light:#eff6ff;--green:#15803d;--red:#b91c1c;--ink:#1f2937}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#eff6ff,#fdf2f8);font-family:Arial,sans-serif;color:var(--ink);padding:18px}
+.container{max-width:850px;margin:auto;background:white;border-radius:20px;padding:24px;box-shadow:0 8px 28px #1e3a8a18}
+h1{text-align:center;color:#1d4ed8;margin:4px 0 8px;font-size:clamp(23px,4vw,32px)}
+.sub{text-align:center;color:#64748b;margin:0 0 20px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--light);padding:14px;border-radius:12px;margin-bottom:18px;font-weight:bold}
+.progress{height:9px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:12px 0 20px}
+.bar{height:100%;width:0;background:#3b82f6;transition:width .25s}
+.question{font-size:clamp(23px,5vw,30px);font-weight:700;text-align:center;margin:22px 0 8px;color:#1e40af}
+.instruction{text-align:center;color:#64748b;margin-bottom:20px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.option{border:2px solid #dbeafe;border-radius:13px;padding:15px 12px;background:#fff;font-size:17px;cursor:pointer;text-align:left;min-height:62px;transition:.15s}
+.option:hover:not(:disabled){background:#eff6ff;border-color:#60a5fa}
+.option:disabled{cursor:not-allowed;opacity:1}
+.option.correct{background:#dcfce7;border-color:#22c55e;color:#166534;font-weight:bold}
+.option.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b}
+.feedback{margin-top:18px;padding:15px;border-radius:12px;display:none;line-height:1.6}
+.feedback.good{display:block;background:#f0fdf4;border:1px solid #86efac}
+.feedback.bad{display:block;background:#fef2f2;border:1px solid #fca5a5}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}
+button.next,button.restart{border:0;border-radius:10px;padding:12px 20px;background:var(--blue);color:white;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.result{text-align:center;display:none;padding:20px 5px}
+.score{font-size:42px;color:#1d4ed8;font-weight:bold;margin:12px}
+.review{margin-top:20px;text-align:left}
+.review details{border:1px solid #e5e7eb;border-radius:9px;padding:10px;margin:8px 0}
+.small{font-size:13px;color:#64748b}
+@media(max-width:560px){body{padding:9px}.container{padding:17px 13px}.options{grid-template-columns:1fr}.option{min-height:54px}.controls{align-items:stretch}.controls button{flex:1}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🍽️ FOOD AND DRINKS</h1>
+  <p class="sub">Vocabulary Quiz – Choose the correct Vietnamese meaning</p>
+  <div id="quiz">
+    <div class="top"><span id="counter">Question 1 / 29</span><span id="score">Score: 0</span></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="question" id="word"></div>
+    <div class="instruction">Choose the correct Vietnamese meaning.</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="controls">
+      <span class="small" id="locked">Each question can be answered only once.</span>
+      <button class="next" id="next" disabled>Next →</button>
+    </div>
+  </div>
+  <div class="result" id="result">
+    <h2>🎉 Quiz completed!</h2>
+    <div class="score" id="finalScore"></div>
+    <p id="message"></p>
+    <button class="restart" onclick="restartQuiz()">Try again</button>
+    <div class="review" id="review"></div>
+  </div>
+</div>
+<script>
+const vocab = [
+["food","đồ ăn, thức ăn"],["drink","đồ uống, thức uống"],["pork","thịt heo"],["beef","thịt bò"],
+["beef noodle soup","phở bò"],["shrimp","tôm"],["fish","cá"],["fish sauce","nước mắm"],
+["chicken","thịt gà"],["roast chicken","gà nướng"],["fry","chiên, xào"],["fried vegetables","rau xào"],
+["fried tofu","đậu hũ chiên"],["soup","canh, súp"],["eel soup","cháo lươn"],["spring roll","chả giò, nem rán"],
+["omelette","trứng chiên"],["pancake","bánh kếp"],["toast","bánh mì nướng"],["butter","bơ"],
+["milk","sữa"],["sugar","đường"],["salt","muối"],["flour","bột mì"],["onion","hành"],
+["pepper","tiêu"],["chili","ớt"],["water","nước"],["mineral water","nước khoáng"]
+];
+let questions=[], index=0, score=0, answered=false, history=[];
+const $=id=>document.getElementById(id);
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function makeQuestions(){
+ questions=shuffle(vocab).map(item=>{
+   const wrong=shuffle(vocab.filter(v=>v!==item)).slice(0,3).map(v=>v[1]);
+   return {word:item[0],meaning:item[1],choices:shuffle([item[1],...wrong])};
+ });
+}
+function render(){
+ answered=false;
+ const q=questions[index];
+ $("counter").textContent=`Question ${index+1} / ${questions.length}`;
+ $("score").textContent=`Score: ${score}`;
+ $("bar").style.width=`${index/questions.length*100}%`;
+ $("word").textContent=q.word;
+ $("feedback").className="feedback"; $("feedback").style.display="none"; $("feedback").innerHTML="";
+ $("next").disabled=true;
+ $("next").textContent=index===questions.length-1?"See result":"Next →";
+ $("options").innerHTML="";
+ q.choices.forEach((choice,i)=>{
+   const b=document.createElement("button");
+   b.className="option"; b.textContent=String.fromCharCode(65+i)+". "+choice;
+   b.onclick=()=>choose(choice,b);
+   $("options").appendChild(b);
+ });
+}
+function choose(choice,button){
+ if(answered)return;
+ answered=true;
+ const q=questions[index], correct=choice===q.meaning;
+ if(correct)score++;
+ history.push({word:q.word,meaning:q.meaning,selected:choice,correct});
+ [...$("options").children].forEach(b=>{
+   b.disabled=true;
+   const text=b.textContent.slice(3);
+   if(text===q.meaning)b.classList.add("correct");
+   else if(b===button&&!correct)b.classList.add("wrong");
+ });
+ const fb=$("feedback");
+ fb.style.display="block";
+ fb.className="feedback "+(correct?"good":"bad");
+ fb.innerHTML=correct
+  ?`<strong>✓ Correct!</strong><br><strong>${q.word}</strong> = <strong>${q.meaning}</strong>`
+  :`<strong>✗ Not quite.</strong><br>Your answer: <strong>${choice}</strong><br>Correct answer: <strong>${q.meaning}</strong>`;
+ $("score").textContent=`Score: ${score}`;
+ $("next").disabled=false;
+}
+$("next").onclick=()=>{
+ if(!answered)return;
+ if(index<questions.length-1){index++;render();}
+ else showResult();
+};
+function showResult(){
+ $("quiz").style.display="none"; $("result").style.display="block";
+ $("bar").style.width="100%";
+ $("finalScore").textContent=`${score} / ${questions.length}`;
+ const percent=Math.round(score/questions.length*100);
+ $("message").textContent=`You got ${percent}% correct.`;
+ $("review").innerHTML="<h3>Answer review</h3>"+history.map((h,i)=>`<details><summary>${i+1}. ${h.word} – ${h.correct?"Correct":"Incorrect"}</summary><p>Your answer: ${h.selected}</p><p>Correct meaning: <strong>${h.meaning}</strong></p></details>`).join("");
+}
+function restartQuiz(){
+ index=0;score=0;history=[];makeQuestions();
+ $("quiz").style.display="block";$("result").style.display="none";render();
+}
+makeQuestions();render();
+</script>
+</body>
+</html>
